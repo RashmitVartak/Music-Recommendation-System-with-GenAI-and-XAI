@@ -8,8 +8,9 @@ load_dotenv(BASE_DIR / ".env")
 
 SPOTIFY_CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID")
 SPOTIFY_CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET")
+HUGGINGFACE_TOKEN = os.getenv("HuggingFaceToken")
 
-DATASET_DIR = Path("datasets")
+DATASET_DIR = BASE_DIR / "datasets"
 
 # SONG_DATA = DATASET_DIR / "data.csv"
 SONG_DATA = DATASET_DIR / "processed" / "merged_dataset.csv"

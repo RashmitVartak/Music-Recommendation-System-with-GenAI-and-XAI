@@ -95,10 +95,14 @@ class CatalogService:
 
         return self.songs.iloc[song["df_index"]]
 
+        
     def enrich_recommendations(self, recommendations: pd.DataFrame):
         """Enrich recommendation results with metadata from merged_dataset."""
         if recommendations is None or recommendations.empty:
             return recommendations
+
+        if "id" not in recommendations.columns:
+            raise ValueError("Recommendations must contain an 'id' column.")
 
         metadata_columns = [
             "id",
@@ -109,17 +113,36 @@ class CatalogService:
             "release_date",
             "artist_popularity",
             "artist_followers",
+            "popularity",
+            "year"
         ]
 
-        metadata = (
-            self.songs[metadata_columns]
-            .drop_duplicates(subset="id")
-        )
+        available_columns = [
+            col for col in metadata_columns
+            if col in self.songs.columns
+        ]
 
-        recommendations = recommendations.merge(
-            metadata,
-            on="id",
-            how="left"
-        )
+        metadata = (self.songs[available_columns].drop_duplicates(subset="id"))
+
+        existing_columns = [
+            col for col in available_columns
+            if col != "id" and col in recommendations.columns
+        ]
+
+        metadata = metadata.rename(columns={
+            col: f"{col}__catalog"
+            for col in existing_columns
+        })
+
+        recommendations = recommendations.merge(metadata,on="id",how="left")
+
+        for col in existing_columns:
+            catalog_col = f"{col}__catalog"
+
+            recommendations[col] = (
+                recommendations[col].combine_first(recommendations[catalog_col])
+            )
+
+            recommendations.drop(columns=[catalog_col], inplace=True)
 
         return recommendations

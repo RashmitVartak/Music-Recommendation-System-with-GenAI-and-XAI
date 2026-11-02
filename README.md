@@ -534,3 +534,38 @@ Content	Collaborative	Similarity	Diversity	Coverage
 40%	    60%	        0.8343	        0.2926	        1.58%
 20%	    80%	        0.8251	        0.3002	        1.58% 
 
+- ML based Ranking
+The candidate catalog is 39,707, not the full 312k Content catalog. That's expected because we're currently restricted to songs that can be reliably mapped between the interaction dataset and Content catalog.
+Metric	                        Result
+Users	                        1,000
+Mapped interaction rows	        383,030
+Candidate catalog	        39,707
+Positive samples	        12,180
+Negative samples	        60,900
+Total candidates	        73,080
+Negative:Positive	        5:1
+
+--Why XGBoost instead of another gradient algorithm?
+
+For this project, XGBoost is a strong practical choice, not because other gradient algorithms wouldn't work.
+
+Your data is primarily tabular ranking data:
+audio features
+artist features
+popularity
+user features
+content score
+collaborative score
+hybrid score
+
+XGBoost is particularly good at learning non-linear interactions between these structured features.
+
+For example:
+high content similarity
++
+moderate collaborative score
++
+high artist popularity
+
+may be much more valuable than any individual feature alone.
+

@@ -21,16 +21,19 @@ class RecommendationMetrics:
 
         return round(df["score"].mean() * 100, 2)
 
+
     @staticmethod
     def average_popularity(df):
-        if df.empty:
-            return 0
+        if df is None or df.empty or "popularity" not in df.columns:
+            return None
 
-        popularity = df["popularity"].dropna()
+        popularity = pd.to_numeric(df["popularity"], errors="coerce").dropna()
+
         if popularity.empty:
             return None
 
         return round(popularity.mean(), 2)
+
 
     @staticmethod
     def average_year(df):

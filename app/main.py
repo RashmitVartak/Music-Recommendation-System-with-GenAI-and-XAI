@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 
+from app.dataset_setup import ensure_datasets
 from app.data_loader import SpotifyDataLoader
 from app.preprocessing import SpotifyPreprocessor
 from app.recommenders.content_based import ContentBasedRecommender
@@ -282,46 +283,85 @@ def render_collaborative_search(collaborative, catalog):
 def render_hybrid_ui(hybrid, catalog, songs):
 
     st.subheader("⭐ Hybrid Recommendation")
+    st.caption(
+        "Combines Content-Based Filtering and Collaborative Filtering "
+        "to generate personalised song recommendations."
+    )
 
-    song_options= get_content_song_options(catalog)
-    song = st.selectbox("Choose Song",song_options,index=None,placeholder="Type song, artist or album...",key="hybrid_song")
-    top_n = st.slider("Number of Recommendations",5,20,10,key="hybrid_slider")
+    song_options = get_content_song_options(catalog)
 
-    content_weight = st.slider("Content Weight",0.0,1.0,0.6,0.1,key="content_weight")
+    song = st.selectbox(
+        "Choose Song",
+        song_options,
+        index=None,
+        placeholder="Type song, artist or album...",
+        key="hybrid_song"
+    )
+
+    top_n = st.slider(
+        "Number of Recommendations",
+        5, 20, 10,
+        key="hybrid_slider"
+    )
+
+    content_weight = st.slider(
+        "Content Weight",
+        0.0, 1.0, 0.6, 0.1,
+        key="content_weight"
+    )
+
     collaborative_weight = 1 - content_weight
 
-    hybrid.set_weights(content_weight,collaborative_weight)
+    hybrid.set_weights(
+        content_weight,
+        collaborative_weight
+    )
 
     st.caption(
         f"Content: {content_weight:.1f} | "
         f"Collaborative: {collaborative_weight:.1f}"
     )
 
-    if st.button("Generate Hybrid Recommendations",key="hybrid_button"):
+    if st.button(
+        "Generate Recommendations",
+        key="hybrid_button"
+    ):
+
         if song is None:
             st.warning("Please select a song first.")
             return
-        
-        recommendations = hybrid.recommend(song_name=catalog.get_song_name(song),
-                                           top_n=top_n)
 
-        if recommendations is None or recommendations.empty:
-            st.error("No hybrid recommendations found for this song.")
+        try:
+            song_name = catalog.get_song_name(song)
 
-            return
+            recommendations = hybrid.recommend(
+                song_name=song_name,
+                top_n=top_n
+            )
 
-        recommendations = catalog.enrich_recommendations(recommendations)
+            if recommendations is None or recommendations.empty:
+                st.warning("No hybrid recommendations found for this song.")
+                return
 
-        st.session_state["last_recommendations"] = recommendations
+            recommendations = catalog.enrich_recommendations(
+                recommendations
+            )
 
-        selected_song_row = catalog.get_song_row(song)
+            st.session_state["last_recommendations"] = recommendations
 
-        display_recommendations(recommendations,
-                                songs,
-                                "Hybrid Score",
-                                selected_song=selected_song_row,
-                                recommender_type="hybrid"
-                            )
+            selected_song_row = catalog.get_song_row(song)
+
+            display_recommendations(
+                recommendations,
+                songs,
+                "Hybrid Score",
+                selected_song=selected_song_row,
+                recommender_type="hybrid"
+            )
+
+        except Exception as e:
+            st.error("Unable to generate hybrid recommendations.")
+            st.exception(e)
 
 
 def generate_content_recommendations(selected_song,recommended_local,recommender,catalog,songs,top_n):
@@ -517,6 +557,14 @@ st.write(
         """
 )
 
+# Load required private datasets only when missing
+with st.spinner("Checking required music datasets..."):
+    try:
+        ensure_datasets()
+    except Exception as exc:
+        st.error(f"Dataset setup failed: {exc}")
+        st.stop()
+
 # Load Dataset
 processor = load_spotify_dataset()
 
@@ -657,6 +705,13 @@ with tab3:
 #                                     recommender_type="hybrid"
 #                                     )
 
+# with tab4:
+
+#     render_hybrid_ui(
+#         hybrid=hybrid,
+#         catalog=catalog,
+#         songs=songs
+#     )
 with tab4:
 
     render_hybrid_ui(
@@ -664,7 +719,6 @@ with tab4:
         catalog=catalog,
         songs=songs
     )
-
 with tab5:
 
     st.header("📊 Recommendation Insights")
