@@ -9,6 +9,18 @@ HF_FILES = (
     "triplets_file.csv",
 )
 
+import os
+
+def get_hf_token() -> str | None:
+    token = os.getenv("HF_TOKEN")
+    if token:
+        return token
+    try:
+        import streamlit as st
+        return st.secrets.get("HF_TOKEN")
+    except Exception:
+        return None
+
 
 def ensure_datasets():
     dataset_dir = BASE_DIR / "datasets"
